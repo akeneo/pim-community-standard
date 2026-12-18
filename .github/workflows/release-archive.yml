@@ -1,0 +1,42 @@
+# Attaches a ready-to-use archive (vendor/ included, as `composer create-project` gives) to each release,
+# under a fixed name, so this link always serves the newest one:
+# https://github.com/akeneo/pim-community-standard/releases/latest/download/pim-community-standard.tar.gz
+name: Attach archive to release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing release tag to attach the archive to (e.g. v2026.5)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+          path: pim-community-standard
+
+      - name: Install PHP dependencies
+        run: >-
+          docker run --rm -u "$(id -u):$(id -g)" -e COMPOSER_HOME=/tmp/composer
+          -v "$PWD/pim-community-standard:/srv/pim" -w /srv/pim akeneo/pim-php-dev:8.3
+          composer install --prefer-dist --no-progress
+
+      - name: Build archive
+        run: tar --exclude=.git -czf pim-community-standard.tar.gz pim-community-standard
+
+      - name: Upload to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload "$TAG" pim-community-standard.tar.gz --clobber
