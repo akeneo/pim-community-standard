@@ -53,7 +53,10 @@ jobs:
             composer install --prefer-dist --no-progress
       - run:
           name: Build archive
-          command: tar -C .. --exclude=.git -czf ../pim-community-standard.tar.gz pim-community-standard
+          # root-owned, no group/other write: same as pim-community-standard-v7.0-latest-icecat.tar.gz
+          command: >-
+            tar -C .. --exclude=.git --owner=root --group=root --mode=go-w
+            -czf ../pim-community-standard.tar.gz pim-community-standard
       - run:
           name: Upload to release
           command: |
