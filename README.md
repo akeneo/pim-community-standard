@@ -12,12 +12,12 @@ Installation instructions
 
 ### Development Installation with Docker
 
-## Requirements
+#### Requirements
  - Docker 19+
  - docker-compose >= 1.24
  - make
 
-## Creating a project and starting the PIM
+#### Creating a project and starting the PIM
 The following steps will install Akeneo PIM in the current directory (must be empty) and launch it from there:
 
 ```bash
@@ -25,9 +25,12 @@ $ docker run -u www-data -v $(pwd):/srv/pim -w /srv/pim --rm akeneo/pim-php-dev:
     php /usr/local/bin/composer create-project --prefer-dist \
     akeneo/pim-community-standard /srv/pim "v2026.5"
 ```
-```
-$ make
 
+Create the yarn and Cypress cache folders before the first `make`: otherwise Docker creates them as root and `yarn install` fails with `EACCES`.
+
+```bash
+$ mkdir -p ~/.cache/yarn ~/.cache/Cypress
+$ make
 ```
 
 The PIM will be available on http://localhost:8080/, with `admin/admin` as default credentials.
@@ -38,7 +41,7 @@ To shutdown your PIM: `make down`
 
 
 ```bash
-$ php /usr/local/bin/composer create-project --prefer-dist akeneo/pim-community-standard /srv/pim "dev-master@dev"
+$ php /usr/local/bin/composer create-project --prefer-dist akeneo/pim-community-standard /srv/pim "v2026.5"
 ```
 
 You will need to change the `.env` file to configure the access to your MySQL and ES server.

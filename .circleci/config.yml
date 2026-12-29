@@ -2,7 +2,7 @@ version: 2.1
 jobs:
   build:
     machine:
-      image: ubuntu-2204:current
+      image: ubuntu-2404:current
     steps:
       - checkout
       - run:
@@ -34,6 +34,36 @@ jobs:
           name: Test login page HTTP status
           command: curl -f http://localhost:8080/
 
+  # Attaches a ready-to-use archive (vendor/ included, as `composer create-project` gives) to the release of the tag,
+  # under a fixed name, so this link always serves the newest one:
+  # https://github.com/akeneo/pim-community-standard/releases/latest/download/pim-community-standard-v7.tar.gz
+  # Needs a GH_TOKEN project env var (fine-grained token, this repo only, Contents: read & write).
+  # The GitHub release must exist when the upload runs: if the tag was pushed before, rerun the job once it is published.
+  release_archive:
+    machine:
+      image: ubuntu-2404:current
+    working_directory: ~/pim-community-standard
+    steps:
+      - checkout
+      - run:
+          name: Install PHP dependencies
+          command: >-
+            docker run --rm -u "$(id -u):$(id -g)" -e COMPOSER_HOME=/tmp/composer
+            -v "$PWD:/srv/pim" -w /srv/pim akeneo/pim-php-dev:8.3
+            composer install --prefer-dist --no-progress
+      - run:
+          name: Build archive
+          # root-owned, no group/other write: same as pim-community-standard-v7.0-latest-icecat.tar.gz
+          command: >-
+            tar -C .. --exclude=.git --owner=root --group=root --mode=go-w
+            -czf ../pim-community-standard-v7.tar.gz pim-community-standard
+      - run:
+          name: Upload to release
+          command: |
+            command -v gh >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq gh; }
+            gh release upload "$CIRCLE_TAG" ../pim-community-standard-v7.tar.gz --clobber \
+              --repo "$CIRCLE_PROJECT_USERNAME/$CIRCLE_PROJECT_REPONAME"
+
 workflows:
   version: 2
 
@@ -43,3 +73,12 @@ workflows:
         equal: [ scheduled_pipeline, << pipeline.trigger_source >> ]
     jobs:
       - build
+
+  release_archive:
+    jobs:
+      - release_archive:
+          filters:
+            tags:
+              only: /^v.*/
+            branches:
+              ignore: /.*/
