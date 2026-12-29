@@ -41,7 +41,7 @@ jobs:
   # The GitHub release must exist when the upload runs: if the tag was pushed before, rerun the job once it is published.
   release_archive:
     machine:
-      image: ubuntu-2204:current
+      image: ubuntu-2404:current
     working_directory: ~/pim-community-standard
     steps:
       - checkout
